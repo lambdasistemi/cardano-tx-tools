@@ -91,6 +91,7 @@ import Cardano.Ledger.BaseTypes (
  )
 import Cardano.Ledger.Coin (Coin (..))
 import Cardano.Ledger.Conway (ConwayEra)
+import Cardano.Ledger.Conway.TxBody (treasuryDonationTxBodyL)
 import Cardano.Ledger.Core (PParams)
 import Cardano.Ledger.Mary.Value (
     MaryValue (..),
@@ -235,8 +236,8 @@ balanceTxWith
         let body = tx ^. bodyTxL
             refScriptBytes =
                 refScriptsSize
-                    (body ^. referenceInputsTxBodyL)
-                    refUtxos
+                    (Set.union newInputs (body ^. referenceInputsTxBodyL))
+                    (inputUtxos <> refUtxos)
             valueOf o = let MaryValue c m = o ^. valueTxOutL in (c, m)
             sumValues ::
                 (Foldable t) =>
@@ -264,6 +265,7 @@ balanceTxWith
             (Coin origAda, origMA) = sumValues origOutputs
             depositDelta =
                 bodyDepositDelta pp body
+            Coin donation = body ^. treasuryDonationTxBodyL
             bodyMint :: MultiAsset
             bodyMint = body ^. mintTxBodyL
             -- Residual multi-assets that no existing
@@ -413,7 +415,7 @@ balanceTxWith
                     change =
                         max
                             0
-                            (avail - req - origAda - depositDelta)
+                            (avail - req - origAda - depositDelta - donation)
                     changeOut =
                         mkBasicTxOut
                             changeAddr
@@ -465,6 +467,7 @@ balanceTxWith
                                 - required
                                 - origAda
                                 - depositDelta
+                                - donation
                      in if changeAmount < 0
                             then
                                 Left
@@ -541,20 +544,25 @@ balanceFeeLoop ::
     -- | Number of key witnesses to assume for
     --     fee estimation.
     Int ->
-    -- | Resolved reference-input UTxOs (see
-    --     'balanceTx'). Pass @[]@ if the tx has no
-    --     reference scripts.
+    -- | Resolved UTxOs of the template's spent
+    --     inputs and reference inputs. Their
+    --     reference scripts are charged at
+    --     @minFeeRefScriptCostPerByte@. Pass @[]@ if
+    --     none of them carries a reference script.
     [(TxIn, TxOut ConwayEra)] ->
     -- | Template transaction.
     ConwayTx ->
     Either FeeLoopError ConwayTx
-balanceFeeLoop pp mkOutputs numWitnesses refUtxos tx =
+balanceFeeLoop pp mkOutputs numWitnesses utxos tx =
     go 0 (Coin 0)
   where
     refScriptBytes =
         refScriptsSize
-            (tx ^. bodyTxL . referenceInputsTxBodyL)
-            refUtxos
+            ( Set.union
+                (tx ^. bodyTxL . inputsTxBodyL)
+                (tx ^. bodyTxL . referenceInputsTxBodyL)
+            )
+            utxos
     go !n currentFee
         | n > (10 :: Int) = Left FeeDidNotConverge
         | otherwise =
