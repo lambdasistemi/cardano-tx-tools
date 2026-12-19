@@ -31,7 +31,7 @@ concurrency:
 jobs:
   build-and-register:
     name: Build and register ${{ matrix.executable.name }} dev Homebrew formula
-    runs-on: macos-14
+    runs-on: macos-15
     strategy:
       fail-fast: false
       matrix:
