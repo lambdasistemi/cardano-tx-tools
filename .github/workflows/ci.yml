@@ -122,7 +122,9 @@ jobs:
   # so prove the haskell.nix plan computes on a real arm runner via the
   # hardened setup-nix (dev-assets#26). Fail FAST if the aarch64 GHC would be
   # built from source (uncached) rather than fetched — a cold GHC compile is
-  # ~40 min+, so the gate dry-runs and refuses before any real build.
+  # ~40 min+, so the gate dry-runs and refuses before any real build. Only the
+  # compiler derivation counts (ghc-<version>.drv): haskell.nix helpers such as
+  # ghc-<version>-deps.drv are cheap local builds, not a source build of GHC.
   aarch64-eval:
     name: aarch64-linux evaluates (GHC cached)
     runs-on: ubuntu-24.04-arm
@@ -132,15 +134,13 @@ jobs:
         with:
           cachix-auth-token: ${{ secrets.CACHIX_AUTH_TOKEN }}
       - name: Assert the aarch64 GHC is cached (no source build)
-        # #164: advisory until #138 caches ghc-9.12.3 for aarch64-linux.
-        continue-on-error: true
         run: |
           set -euo pipefail
           plan="$(nix build --dry-run .#packages.aarch64-linux.tx-diff 2>&1 || true)"
           printf '%s\n' "$plan"
           built_ghc="$(printf '%s\n' "$plan" \
             | awk '/will be fetched/{f=0} /will be built:/{f=1;next} f' \
-            | grep -E '/nix/store/[a-z0-9]+-ghc-[0-9]' || true)"
+            | grep -E '/nix/store/[a-z0-9]+-ghc-[0-9][0-9.]*\.drv$' || true)"
           if [ -n "$built_ghc" ]; then
             echo "::error::aarch64 GHC would be built from source (uncached):"
             printf '  %s\n' "$built_ghc"
