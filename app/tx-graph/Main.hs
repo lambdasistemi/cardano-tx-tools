@@ -79,6 +79,11 @@ import Data.Map.Strict (Map)
 import Data.Map.Strict qualified as Map
 import Data.Set (Set)
 import Data.Text qualified as Text
+import GHC.IO.Encoding (
+    mkTextEncoding,
+    setFileSystemEncoding,
+    setLocaleEncoding,
+ )
 import Options.Applicative (
     Parser,
     ParserInfo,
@@ -108,7 +113,7 @@ import Options.Applicative.Types (ParseError (ErrorMsg))
 import System.Directory (createDirectoryIfMissing, doesDirectoryExist, listDirectory)
 import System.Exit (ExitCode (..), exitSuccess, exitWith)
 import System.FilePath (takeExtension, (</>))
-import System.IO (hPutStrLn, stderr, stdin, stdout)
+import System.IO (hPutStrLn, hSetEncoding, stderr, stdin, stdout, utf8)
 import System.IO.Error (catchIOError)
 
 import Cardano.Crypto.Hash (hashToBytes)
@@ -239,6 +244,11 @@ optionsInfo =
 
 main :: IO ()
 main = do
+    -- what this program reads and writes is UTF-8 whatever the locale of the
+    -- machine: outside C.UTF-8 it could not print its own help
+    setLocaleEncoding utf8
+    setFileSystemEncoding =<< mkTextEncoding "UTF-8//ROUNDTRIP"
+    mapM_ (`hSetEncoding` utf8) [stdin, stdout, stderr]
     opts <- execParser optionsInfo
     dispatch opts
 

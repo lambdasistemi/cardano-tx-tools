@@ -55,6 +55,11 @@ import Data.Set qualified as Set
 import Data.Text (Text)
 import Data.Text qualified as Text
 import Data.Text.Encoding qualified as TextEncoding
+import GHC.IO.Encoding (
+    mkTextEncoding,
+    setFileSystemEncoding,
+    setLocaleEncoding,
+ )
 import Options.Applicative (
     Parser,
     ParserInfo,
@@ -81,7 +86,7 @@ import System.Directory (createDirectoryIfMissing, doesFileExist, listDirectory)
 import System.Environment (lookupEnv)
 import System.Exit (ExitCode (..), exitWith)
 import System.FilePath ((</>))
-import System.IO (hPutStrLn, stderr)
+import System.IO (hPutStrLn, hSetEncoding, stderr, stdin, stdout, utf8)
 
 import Cardano.Crypto.Hash (hashToBytes)
 import Cardano.Ledger.Api.Tx (bodyTxL)
@@ -199,6 +204,11 @@ networkBaseUrl = \case
 
 main :: IO ()
 main = do
+    -- what this program reads and writes is UTF-8 whatever the locale of the
+    -- machine: outside C.UTF-8 it could not print its own help
+    setLocaleEncoding utf8
+    setFileSystemEncoding =<< mkTextEncoding "UTF-8//ROUNDTRIP"
+    mapM_ (`hSetEncoding` utf8) [stdin, stdout, stderr]
     opts <- execParser optionsInfo
     apiKey <- requireEnv "BLOCKFROST_PROJECT_ID"
     manager <- newTlsManager
