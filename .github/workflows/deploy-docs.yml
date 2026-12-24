@@ -62,6 +62,8 @@ jobs:
         uses: paolino/dev-assets/static-preview@main
         with:
           path: site
+          # a fork's token cannot comment
+          comment: ${{ github.event.pull_request.head.repo.fork == false }}
       - name: Clean up site/
         if: always()
         run: |

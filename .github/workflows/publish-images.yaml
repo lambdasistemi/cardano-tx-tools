@@ -33,11 +33,13 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v6
 
-      - uses: paolino/dev-assets/setup-nix@v0.1.0
+      - uses: paolino/dev-assets/setup-nix@f0b6965054349ee866e4a1261efd378594382058
         with:
           cachix-auth-token: "${{ secrets.CACHIX_AUTH_TOKEN }}"
 
+      # a fork's token cannot write packages: there the image is only built
       - name: Login to GHCR
+        if: github.event.pull_request.head.repo.fork != true
         uses: docker/login-action@v3
         with:
           registry: ghcr.io
@@ -58,6 +60,7 @@ jobs:
         run: docker load < result
 
       - name: Push image (commit-tagged)
+        if: github.event.pull_request.head.repo.fork != true
         run: |
           docker push \
             ${{ env.REGISTRY }}/cardano-tx-generator:${{ steps.tag.outputs.tag }}

@@ -152,6 +152,7 @@ jobs:
 
       - name: Mint a scoped tap token
         id: tap-token
+        if: ${{ github.event_name == 'workflow_dispatch' && env.UPDATE_TAP == 'yes' }}
         uses: actions/create-github-app-token@v1
         with:
           app-id: ${{ vars.CI_APP_ID }}
