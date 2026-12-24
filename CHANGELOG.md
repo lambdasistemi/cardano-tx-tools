@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+## [0.2.4.1](https://github.com/lambdasistemi/cardano-tx-tools/compare/v0.2.4.0...v0.2.4.1) (2026-12-24)
+
+### Bug Fixes
+
+* **cli:** print UTF-8 whatever the locale of the machine ([573364f](https://github.com/lambdasistemi/cardano-tx-tools/commit/573364fee8bd1bcebee9ded062c6cbdb8e5907ae))
+
 ## [0.2.4.0](https://github.com/lambdasistemi/cardano-tx-tools/compare/v0.2.3.0...v0.2.4.0) (2026-12-19)
 
 ### Features
