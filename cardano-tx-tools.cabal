@@ -588,6 +588,7 @@ test-suite unit-tests
     Cardano.Tx.Graph.Rules.LoadValidationSpec
     Cardano.Tx.Graph.Rules.LoadYamlSpec
     Cardano.Tx.Graph.TxGraphExeSpec
+    Cardano.Tx.HelpWithoutUtf8Spec
     Cardano.Tx.InspectSpec
     Cardano.Tx.Rewrite.ApplySpec
     Cardano.Tx.Rewrite.LoadSpec

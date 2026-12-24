@@ -115,6 +115,7 @@ jobs:
 
       - name: Mint a scoped tap token
         id: tap-token
+        if: ${{ env.PUBLISH == 'true' || (github.event_name == 'workflow_dispatch' && env.MODE == 'dev-homebrew' && env.UPDATE_TAP == 'yes') }}
         uses: actions/create-github-app-token@v1
         with:
           app-id: ${{ vars.CI_APP_ID }}
@@ -123,7 +124,7 @@ jobs:
           repositories: homebrew-tap
 
       - name: Build, smoke-test, and optionally publish Darwin Homebrew artifacts
-        uses: paolino/dev-assets/darwin-homebrew-release@v0.1.0
+        uses: paolino/dev-assets/darwin-homebrew-release@f0b6965054349ee866e4a1261efd378594382058
         with:
           mode: ${{ env.MODE }}
           tag: ${{ env.TAG }}

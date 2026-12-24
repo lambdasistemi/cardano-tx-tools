@@ -75,6 +75,7 @@ let
       # is wired in as a runtimeInput.
       text = ''
         export TX_GRAPH_EXE=${components.exes.tx-graph}/bin/tx-graph
+        export TX_FETCH_EXE=${components.exes.tx-fetch}/bin/tx-fetch
         unit-tests
       '';
     };
