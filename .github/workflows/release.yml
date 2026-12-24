@@ -1,5 +1,9 @@
 name: Linux Release
 
+# Builds, installs and publishes the AppImage, DEB, RPM and static tarball of
+# each program with the shared workflow of paolino/dev-assets. A pull request
+# publishes nothing.
+
 on:
   push:
     tags: [ "v*" ]
@@ -34,107 +38,75 @@ on:
           - "no"
           - "yes"
 
-env:
-  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: "true"
-
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: linux-release-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref_name || inputs.tag || inputs.mode }}
   cancel-in-progress: false
 
 jobs:
-  linux-bundles:
-    name: Build Linux ${{ matrix.executable.name }} (${{ matrix.arch.id }})
-    runs-on: ${{ matrix.arch.runner }}
-    strategy:
-      fail-fast: false
-      matrix:
-        arch:
-          - id: x86_64
-            runner: nixos
-          - id: aarch64
-            runner: ubuntu-24.04-arm
-        executable:
-          - name: tx-diff
-            release-output: tx-diff-linux-release-artifacts
-            dev-output: tx-diff-linux-dev-release-artifacts
-            usage-grep: "[--blueprint FILE ...]"
-            dev-tag: dev-linux-tx-diff
-          - name: tx-validate
-            release-output: tx-validate-linux-release-artifacts
-            dev-output: tx-validate-linux-dev-release-artifacts
-            usage-grep: "--n2c-socket-path PATH"
-            dev-tag: dev-linux-tx-validate
-          - name: tx-inspect
-            release-output: tx-inspect-linux-release-artifacts
-            dev-output: tx-inspect-linux-dev-release-artifacts
-            usage-grep: "[--rules FILE]"
-            dev-tag: dev-linux-tx-inspect
-          - name: tx-sign
-            release-output: tx-sign-linux-release-artifacts
-            dev-output: tx-sign-linux-dev-release-artifacts
-            usage-grep: "Create or use an encrypted Cardano"
-            dev-tag: dev-linux-tx-sign
-          - name: tx-graph
-            release-output: tx-graph-linux-release-artifacts
-            dev-output: tx-graph-linux-dev-release-artifacts
-            usage-grep: "operator-entity overlay + body emitter"
-            dev-tag: dev-linux-tx-graph
-          - name: tx-fetch
-            release-output: tx-fetch-linux-release-artifacts
-            dev-output: tx-fetch-linux-dev-release-artifacts
-            usage-grep: "closure-walking Conway CBOR fetcher"
-            dev-tag: dev-linux-tx-fetch
-          - name: cardano-tx-generator
-            release-output: cardano-tx-generator-linux-release-artifacts
-            dev-output: cardano-tx-generator-linux-dev-release-artifacts
-            usage-grep: "--relay-socket PATH"
-            dev-tag: dev-linux-cardano-tx-generator
-    steps:
-      - uses: actions/checkout@v6
-        with:
-          fetch-depth: 0
-          ref: ${{ github.ref_type == 'tag' && github.ref_name || inputs.tag || github.ref }}
-
-      # The self-hosted `nixos` runner has nix preinstalled (cachix-action
-      # wires read+push); the GitHub-hosted arm runner needs nix installed via
-      # the hardened setup-nix.
-      - if: matrix.arch.runner == 'nixos'
-        uses: cachix/cachix-action@v17
-        with:
-          name: paolino
-          authToken: ${{ secrets.CACHIX_AUTH_TOKEN }}
-
-      - if: matrix.arch.runner != 'nixos'
-        uses: paolino/dev-assets/setup-nix@v0.1.0
-        with:
-          cachix-auth-token: ${{ secrets.CACHIX_AUTH_TOKEN }}
-
-      - uses: paolino/dev-assets/linux-release@v0.1.0
-        with:
-          mode: >-
-            ${{
-              github.event_name == 'pull_request' && 'dev-linux'
-              || inputs.mode
-              || 'release'
-            }}
-          tag: ${{ github.ref_type == 'tag' && github.ref_name || inputs.tag }}
-          publish: >-
-            ${{
-              github.event_name == 'push' && 'yes'
-              || inputs.publish
-              || 'no'
-            }}
-          release-output: ${{ matrix.executable.release-output }}
-          dev-output: ${{ matrix.executable.dev-output }}
-          executable-name: ${{ matrix.executable.name }}
-          usage-grep: ${{ matrix.executable.usage-grep }}
-          dev-tag: ${{ matrix.executable.dev-tag }}
-          release-version-command: scripts/release/get-cabal-version
-          release-check-command: 'scripts/release/check-version-consistency "$TAG"'
-          release-notes-command: 'scripts/release/extract-notes "$TAG"'
-          release-title: cardano-tx-tools ${{ github.ref_type == 'tag' && github.ref_name || inputs.tag }}
-          dev-release-title: ${{ matrix.executable.name }} dev Linux bundles
-          github-token: ${{ github.token }}
+  linux:
+    name: linux
+    permissions:
+      contents: write
+    uses: paolino/dev-assets/.github/workflows/linux-packages.yml@f0b6965054349ee866e4a1261efd378594382058
+    with:
+      # earlier-name and earlier-version: a release has to install over the
+      # published package. The four programs without them are tried over a
+      # package of version 1.0, which only their epoch sorts above (flake.nix).
+      # A development build carries the current version, so the other three are
+      # tried over an older one.
+      programs: |
+        [{"name": "tx-diff",
+          "release-output": "tx-diff-linux-release-artifacts",
+          "dev-output": "tx-diff-linux-dev-release-artifacts",
+          "usage-grep": "[--blueprint FILE ...]",
+          "dev-tag": "dev-linux-tx-diff"},
+         {"name": "tx-validate",
+          "release-output": "tx-validate-linux-release-artifacts",
+          "dev-output": "tx-validate-linux-dev-release-artifacts",
+          "usage-grep": "--n2c-socket-path PATH",
+          "dev-tag": "dev-linux-tx-validate"},
+         {"name": "tx-inspect",
+          "release-output": "tx-inspect-linux-release-artifacts",
+          "dev-output": "tx-inspect-linux-dev-release-artifacts",
+          "usage-grep": "[--rules FILE]",
+          "dev-tag": "dev-linux-tx-inspect"},
+         {"name": "tx-sign",
+          "release-output": "tx-sign-linux-release-artifacts",
+          "dev-output": "tx-sign-linux-dev-release-artifacts",
+          "usage-grep": "Create or use an encrypted Cardano",
+          "earlier-name": "cardano-tx-tools-exe-tx-sign",
+          "earlier-version": "${{ (github.event_name == 'pull_request' || inputs.mode == 'dev-linux') && '0.0.1' || '0.2.4.0-2' }}",
+          "dev-tag": "dev-linux-tx-sign"},
+         {"name": "tx-graph",
+          "release-output": "tx-graph-linux-release-artifacts",
+          "dev-output": "tx-graph-linux-dev-release-artifacts",
+          "usage-grep": "operator-entity overlay + body emitter",
+          "earlier-name": "cardano-tx-tools-exe-tx-graph",
+          "earlier-version": "${{ (github.event_name == 'pull_request' || inputs.mode == 'dev-linux') && '0.0.1' || '0.2.4.0-2' }}",
+          "dev-tag": "dev-linux-tx-graph"},
+         {"name": "tx-fetch",
+          "release-output": "tx-fetch-linux-release-artifacts",
+          "dev-output": "tx-fetch-linux-dev-release-artifacts",
+          "usage-grep": "closure-walking Conway CBOR fetcher",
+          "dev-tag": "dev-linux-tx-fetch"},
+         {"name": "cardano-tx-generator",
+          "release-output": "cardano-tx-generator-linux-release-artifacts",
+          "dev-output": "cardano-tx-generator-linux-dev-release-artifacts",
+          "usage-grep": "--relay-socket PATH",
+          "earlier-name": "cardano-tx-tools-exe-cardano-tx-generator",
+          "earlier-version": "${{ (github.event_name == 'pull_request' || inputs.mode == 'dev-linux') && '0.0.1' || '0.2.4.0-2' }}",
+          "dev-tag": "dev-linux-cardano-tx-generator"}]
+      systems: |
+        [{"system": "x86_64-linux", "runner": "ubuntu-latest"},
+         {"system": "aarch64-linux", "runner": "ubuntu-24.04-arm"}]
+      mode: ${{ github.event_name == 'pull_request' && 'dev-linux' || inputs.mode || 'release' }}
+      tag: ${{ github.ref_type == 'tag' && github.ref_name || inputs.tag }}
+      publish: ${{ github.event_name == 'push' || inputs.publish == 'yes' || (github.event_name == 'workflow_dispatch' && inputs.mode == 'dev-linux') }}
+      version-command: scripts/release/get-cabal-version
+      check-command: 'scripts/release/check-version-consistency "$TAG"'
+      notes-command: 'scripts/release/extract-notes "$TAG"'
+    secrets:
+      CACHIX_AUTH_TOKEN: ${{ secrets.CACHIX_AUTH_TOKEN }}

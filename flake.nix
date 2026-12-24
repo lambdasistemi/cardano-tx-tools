@@ -29,7 +29,8 @@
       url = "github:NixOS/bundlers";
       inputs.nixpkgs.follows = "nixpkgs";
     };
-    dev-assets.url = "github:paolino/dev-assets/v0.1.0";
+    # the commit is in flake.lock; Dependabot moves it, with the workflows' pins
+    dev-assets.url = "github:paolino/dev-assets";
     iohkNix = {
       url =
         "github:input-output-hk/iohk-nix/f444d972c301ddd9f23eac4325ffcc8b5766eee9";
@@ -253,12 +254,16 @@
           devArtifactVersion = "${packageVersion}-${sourceRevision}";
           mkDarwinHomebrewBundle =
             inputs.dev-assets.lib.mkDarwinHomebrewBundle { inherit pkgs; };
+          # linuxVersionEpoch: the DEB and RPM of v0.2.4.0 and earlier releases
+          # of these programs were version 1.0, which sorts above every release.
+          # An epoch can never be dropped again.
           # Single source of truth for every release-shipped exe.
           # Adding a new exe is one row here; the Linux + Darwin
           # outputs and both workflow matrices read from this list.
           exeSpecs = [
             {
               name = "tx-diff";
+              linuxVersionEpoch = 1;
               package = txDiff;
               darwinPackage = components.exes.tx-diff;
               desc =
@@ -272,6 +277,7 @@
             }
             {
               name = "tx-validate";
+              linuxVersionEpoch = 1;
               package = txValidate;
               darwinPackage = components.exes.tx-validate;
               desc =
@@ -285,6 +291,7 @@
             }
             {
               name = "tx-inspect";
+              linuxVersionEpoch = 1;
               package = txInspect;
               darwinPackage = components.exes.tx-inspect;
               desc =
@@ -331,6 +338,7 @@
             }
             {
               name = "tx-fetch";
+              linuxVersionEpoch = 1;
               package = txFetch;
               darwinPackage = components.exes.tx-fetch;
               desc =
@@ -429,6 +437,7 @@
               glibcPackage = spec.package;
               muslPackage = muslComponents.exes.${spec.name};
               bundlers = inputs.bundlers;
+              versionEpoch = spec.linuxVersionEpoch or null;
             } // extraArgs);
           txDiffSpec =
             lib.findFirst (s: s.name == "tx-diff")

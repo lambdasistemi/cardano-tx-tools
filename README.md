@@ -104,10 +104,10 @@ chmod +x tx-validate-<version>-x86_64-linux.AppImage
 ./tx-validate-<version>-x86_64-linux.AppImage --help
 
 # Debian / Ubuntu
-sudo apt install ./tx-validate-<version>-x86_64-linux.deb
+sudo dpkg -i tx-validate-<version>-x86_64-linux.deb
 
 # Fedora / RHEL
-sudo dnf install ./tx-validate-<version>-x86_64-linux.rpm
+sudo rpm -U --nosignature tx-validate-<version>-x86_64-linux.rpm
 
 # macOS (and Linux) via Homebrew — formula per executable:
 #   tx-diff, tx-validate, tx-inspect, tx-sign, tx-graph, tx-fetch, cardano-tx-generator
@@ -119,6 +119,10 @@ docker pull ghcr.io/lambdasistemi/cardano-tx-tools/tx-validate:<version>
 # From source via Nix
 nix run github:lambdasistemi/cardano-tx-tools#tx-validate -- --help
 ```
+
+Only root can change what the DEB and the RPM install. An earlier package is
+replaced by installing the new one over it; on a machine that also has Nix,
+the new package first prints what to do.
 
 Substitute the executable name (`tx-diff`, `tx-inspect`, `tx-sign`,
 `tx-graph`, `tx-fetch`, `tx-view`, `cardano-tx-generator`) as needed.
