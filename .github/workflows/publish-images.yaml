@@ -33,7 +33,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v6
 
-      - uses: paolino/dev-assets/setup-nix@f0b6965054349ee866e4a1261efd378594382058
+      - uses: paolino/dev-assets/setup-nix@07abcd52942737fd66999bc1516af5f4c665a31f
         with:
           cachix-auth-token: "${{ secrets.CACHIX_AUTH_TOKEN }}"
 
