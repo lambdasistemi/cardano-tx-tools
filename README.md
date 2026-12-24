@@ -100,21 +100,21 @@ Pick the one for your platform:
 
 ```bash
 # AppImage (any Linux) — single self-contained binary
-chmod +x tx-validate-<version>-x86_64-linux.AppImage
-./tx-validate-<version>-x86_64-linux.AppImage --help
+chmod +x tx-validate-0.2.4.0-x86_64-linux.AppImage
+./tx-validate-0.2.4.0-x86_64-linux.AppImage --help
 
 # Debian / Ubuntu
-sudo dpkg -i tx-validate-<version>-x86_64-linux.deb
+sudo dpkg -i tx-validate-0.2.4.0-x86_64-linux.deb
 
 # Fedora / RHEL
-sudo rpm -U --nosignature tx-validate-<version>-x86_64-linux.rpm
+sudo rpm -U --nosignature tx-validate-0.2.4.0-x86_64-linux.rpm
 
 # macOS (and Linux) via Homebrew — formula per executable:
 #   tx-diff, tx-validate, tx-inspect, tx-sign, tx-graph, tx-fetch, cardano-tx-generator
 brew install lambdasistemi/tap/tx-validate
 
 # Docker
-docker pull ghcr.io/lambdasistemi/cardano-tx-tools/tx-validate:<version>
+docker pull ghcr.io/lambdasistemi/cardano-tx-tools/cardano-tx-generator:v0.2.4.0
 
 # From source via Nix
 nix run github:lambdasistemi/cardano-tx-tools#tx-validate -- --help
@@ -124,8 +124,10 @@ Only root can change what the DEB and the RPM install. An earlier package is
 replaced by installing the new one over it; on a machine that also has Nix,
 the new package first prints what to do.
 
-Substitute the executable name (`tx-diff`, `tx-inspect`, `tx-sign`,
-`tx-graph`, `tx-fetch`, `tx-view`, `cardano-tx-generator`) as needed.
+For another program, substitute its name (`tx-diff`, `tx-inspect`, `tx-sign`,
+`tx-graph`, `tx-fetch`, `cardano-tx-generator`); `tx-view` is run from Nix only.
+The Docker image is published for `cardano-tx-generator` only.
+
 `tx-diff`, `tx-inspect`, `tx-sign`, `tx-validate`, and `cardano-tx-generator`
 print an upgrade banner on stderr when a newer release is available; silence it
 with `<EXE>_NO_UPDATE_CHECK=1` (e.g. `TX_VALIDATE_NO_UPDATE_CHECK=1`).
